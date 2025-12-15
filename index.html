@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBI Protocols | التعلم التفاعلي</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000000;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* الصفحة السوداء الأولى */
+        .black-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        .black-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* عنوان النظام */
+        .system-title {
+            font-size: 3rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00ff00;
+            text-align: center;
+        }
+
+        /* نافذة الرسائل */
+        .terminal-window {
+            width: 90%;
+            max-width: 700px;
+            height: 250px;
+            border: 2px solid #00ff00;
+            background: rgba(0, 20, 0, 0.3);
+            margin: 30px 0;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .boot-line {
+            margin-bottom: 8px;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+            color: #00ff00;
+        }
+
+        .boot-line.success {
+            color: #00ff00;
+        }
+
+        .boot-line.loading {
+            color: #ffff00;
+        }
+
+        .boot-line.error {
+            color: #ff0000;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* شريط التقدم */
+        .progress-container {
+            width: 80%;
+            max-width: 600px;
+            height: 6px;
+            background: rgba(0, 255, 0, 0.2);
+            margin: 20px 0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00cc00);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* زر البدء */
+        .start-button {
+            background: linear-gradient(45deg, #00ff00, #009900);
+            color: #000000;
+            border: none;
+            padding: 20px 60px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 40px rgba(0, 255, 0, 0.6);
+            animation: pulse 2s infinite;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .start-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 60px rgba(0, 255, 0, 0.9);
+        }
+
+        .start-button:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(0, 255, 0, 0.6); }
+            50% { transform: scale(1.05); box-shadow: 0 0 60px rgba(0, 255, 0, 0.9); }
+        }
+
+        /* الصفحات التعليمية */
+        .page-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+            z-index: 900;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .page-container.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* تذييل الصفحات */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #00ff00;
+        }
+
+        .page-title {
+            font-size: 2.2rem;
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .page-number {
+            font-size: 1.2rem;
+            color: #00aa00;
+            background: rgba(0, 255, 0, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* محتوى الصفحات */
+        .page-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .protocol-card {
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+        }
+
+        .protocol-card:hover {
+            transform: translateX(-10px);
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        .protocol-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .protocol-name {
+            font-size: 1.8rem;
+            color: #00ff00;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .protocol-description {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #ccffcc;
+            margin-bottom: 15px;
+        }
+
+        .protocol-example {
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 4px solid #00ff00;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+        }
+
+        .analogy-box {
+            background: rgba(0, 100, 0, 0.2);
+            border: 1px dashed #00ff00;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+
+        .analogy-title {
+            color: #ffff00;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* أزرار التنقل */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .nav-btn {
+            background: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 255, 0, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-btn.next {
+            background: linear-gradient(45deg, #00ff00, #009900);
+            color: #000000;
+            font-weight: bold;
+        }
+
+        /* صفحة الأسئلة */
+        .question-card {
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .question-card:hover {
+            background: rgba(0, 255, 0, 0.1);
+            transform: translateX(-5px);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .question-number {
+            background: #00ff00;
+            color: #000000;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .answer-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+
+        .option:hover {
+            background: rgba(0, 255, 0, 0.1);
+            border-color: #00ff00;
+        }
+
+        .option.correct {
+            background: rgba(0, 255, 0, 0.2);
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .option.wrong {
+            background: rgba(255, 0, 0, 0.2);
+            border-color: #ff0000;
+            color: #ff6666;
+        }
+
+        .result-box {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px auto;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .score {
+            font-size: 3rem;
+            color: #00ff00;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .result-message {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        /* تفاصيل التجاوب */
+        @media (max-width: 768px) {
+            .system-title {
+                font-size: 2rem;
+            }
+            
+            .terminal-window {
+                height: 200px;
+                font-size: 0.85rem;
+            }
+            
+            .start-button {
+                padding: 15px 40px;
+                font-size: 1.4rem;
+            }
+            
+            .page-title {
+                font-size: 1.8rem;
+            }
+            
+            .protocol-card {
+                padding: 20px;
+            }
+            
+            .nav-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .nav-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .system-title {
+                font-size: 1.6rem;
+            }
+            
+            .start-button {
+                padding: 12px 30px;
+                font-size: 1.2rem;
+            }
+            
+            .page-content {
+                padding: 10px;
+            }
+        }
+
+        /* تأثيرات إضافية */
+        .matrix-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.1;
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 8px;
+            height: 1.2em;
+            background: #00ff00;
+            margin-left: 5px;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة البداية السوداء -->
+    <div class="black-screen" id="blackScreen">
+        <div class="system-title">SBI PROTOCOLS</div>
+        
+        <div class="terminal-window" id="terminalWindow">
+            <!-- الرسائل تظهر هنا -->
+        </div>
+        
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <button class="start-button" id="startButton" onclick="startLearning()">
+            <span>🚀</span>
+            ابدأ التعلم الآن
+        </button>
+    </div>
+
+    <!-- الصفحات التعليمية -->
+    <div class="page-container" id="page1">
+        <div class="page-header">
+            <h1 class="page-title">🎯 مقدمة في بروتوكولات SBI</h1>
+            <div class="page-number">1/5</div>
+        </div>
+        
+        <div class="page-content">
+            <div class="protocol-card">
+                <h2 class="protocol-name">📡 ما هي SBI؟</h2>
+                <p class="protocol-description">
+                    SBI (South Bound Interface) هي واجهة الربط الجنوبية التي تربط بين وحدة التحكم (Controller) 
+                    والأجهزة الشبكية (Switches/Routers) في شبكات SDN (Software-Defined Networking).
+                </p>
+                
+                <div class="analogy-box">
+                    <div class="analogy-title">
+                        <span>💡 التشبيه:</span>
+                        <strong>لغة المصنع</strong>
+                    </div>
+                    <p>مثل اللغة التي يتكلم بها المدير (Controller) مع العمال (Switches) في المصنع (Network).</p>
+                </div>
+            </div>
+            
+            <div class="protocol-card">
+                <h2 class="protocol-name">🎯 لماذا نتعلم SBI؟</h2>
+                <p class="protocol-description">
+                    - فهم كيفية تحكم البرامج في العتاد الشبكي<br>
+                    - أساس أتمتة الشبكات الحديثة<br>
+                    - مفتاح دخول عالم SDN المتقدم<br>
+                    - ضروري لشهادات الشبكات الاحترافية
+                </p>
+            </div>
+            
+            <div class="protocol-card">
+                <h2 class="protocol-name">⚡ الأنواع الأربعة</h2>
+                <p class="protocol-description">
+                    سنتعلم في هذه الرحلة 4 بروتوكولات رئيسية:<br><br>
+                    
+                    <strong>1. 🔄 OpenFlow</strong> - المدير التفصيلي<br>
+                    <strong>2. ⚙️ OpFlex</strong> - مدير السياسات<br>
+                    <strong>3. ⚡ NETCONF</strong> - مهندس الإعدادات<br>
+                    <strong>4. 💬 API</strong> - لغة التواصل
+                </p>
+            </div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn" disabled>
+                    <span>←</span> السابق
+                </button>
+                <button class="nav-btn next" onclick="goToPage(2)">
+                    التالي
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الصفحة 2: OpenFlow -->
+    <div class="page-container" id="page2">
+        <div class="page-header">
+            <h1 class="page-title">🔄 بروتوكول OpenFlow</h1>
+            <div class="page-number">2/5</div>
+        </div>
+        
+        <div class="page-content">
+            <div class="protocol-card">
+                <div class="protocol-icon">🔄</div>
+                <h2 class="protocol-name">OpenFlow - المدير التفصيلي</h2>
+                
+                <p class="protocol-description">
+                    بروتوكول OpenFlow يتحكم في <strong>كل حزمة بيانات بشكل فردي</strong>. 
+                    وحدة التحكم (Controller) تعطي تعليمات مفصلة لكل جهاز على حدة.
+                </p>
+                
+                <div class="analogy-box">
+                    <div class="analogy-title">
+                        <span>🎓 تشبيه المدرسة:</span>
+                    </div>
+                    <p><strong>"المدرس يقول للطالب: اكتب العنوان في الأول، سطر، حط نقط، اكتب اسمك في الآخر"</strong></p>
+                    <p>كل تعليمة مفصلة ودقيقة، الطالب ينفذها كما هي.</p>
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>💻 مثال عملي:</strong><br>
+                    block youtube.com on port 1<br>
+                    allow facebook.com on port 2<br>
+                    redirect 192.168.1.50 to port 3
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>🎯 متى تستخدم OpenFlow؟</strong><br>
+                    - عندما تريد منع موقع معين في قسم معين<br>
+                    - عندما تحتاج تحكم دقيق في حركة البيانات<br>
+                    - عندما تريد توجيه حزم محددة إلى منافذ محددة
+                </div>
+            </div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn" onclick="goToPage(1)">
+                    <span>←</span> السابق
+                </button>
+                <button class="nav-btn next" onclick="goToPage(3)">
+                    التالي
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الصفحة 3: OpFlex -->
+    <div class="page-container" id="page3">
+        <div class="page-header">
+            <h1 class="page-title">⚙️ بروتوكول OpFlex</h1>
+            <div class="page-number">3/5</div>
+        </div>
+        
+        <div class="page-content">
+            <div class="protocol-card">
+                <div class="protocol-icon">⚙️</div>
+                <h2 class="protocol-name">OpFlex - مدير السياسات</h2>
+                
+                <p class="protocol-description">
+                    بروتوكول OpFlex يرسل <strong>سياسات عامة</strong> بدلاً من تعليمات مفصلة. 
+                    الأجهزة تترجم هذه السياسات وتنفذها بطريقتها الخاصة.
+                </p>
+                
+                <div class="analogy-box">
+                    <div class="analogy-title">
+                        <span>🎓 تشبيه المدرسة:</span>
+                    </div>
+                    <p><strong>"المدرس يقول: الورقة تبقى منظمة ومقروءة"</strong></p>
+                    <p>سياسة عامة، كل طالب ينفذها بطريقته (بتنسيقاته الخاصة).</p>
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>💻 مثال عملي:</strong><br>
+                    policy: voice_priority = high<br>
+                    policy: video_streaming = medium<br>
+                    policy: file_download = low
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>🎯 متى تستخدم OpFlex؟</strong><br>
+                    - عندما تريد سياسات عامة للشبكة كلها<br>
+                    - عندما تريد أولوية للمكالمات الصوتية<br>
+                    - عندما تريد تحديد سعات للفيديو والتحميل<br>
+                    - في الشبكات الكبيرة التي تحتاج مرونة
+                </div>
+            </div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn" onclick="goToPage(2)">
+                    <span>←</span> السابق
+                </button>
+                <button class="nav-btn next" onclick="goToPage(4)">
+                    التالي
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الصفحة 4: NETCONF -->
+    <div class="page-container" id="page4">
+        <div class="page-header">
+            <h1 class="page-title">⚡ بروتوكول NETCONF</h1>
+            <div class="page-number">4/5</div>
+        </div>
+        
+        <div class="page-content">
+            <div class="protocol-card">
+                <div class="protocol-icon">⚡</div>
+                <h2 class="protocol-name">NETCONF - مهندس الإعدادات</h2>
+                
+                <p class="protocol-description">
+                    بروتوكول NETCONF يتعامل مع <strong>تغيير إعدادات الأجهزة نفسها</strong>، 
+                    وليس للتحكم في حركة البيانات.
+                </p>
+                
+                <div class="analogy-box">
+                    <div class="analogy-title">
+                        <span>🎓 تشبيه المدرسة:</span>
+                    </div>
+                    <p><strong>"إداري المدرسة يغير جدول الحصص، يضيف فصل جديد، يعدل في نظام المدرسة"</strong></p>
+                    <p>لا يدرس، لكن يعدل في النظام نفسه.</p>
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>💻 مثال عملي:</strong><br>
+                    configure switch ip 10.0.0.1<br>
+                    add vlan 100 name "Sales"<br>
+                    set interface Gig1/0/1 speed 1000<br>
+                    change admin password "NewPass123"
+                </div>
+                
+                <div class="protocol-example">
+                    <strong>🎯 متى تستخدم NETCONF؟</strong><br>
+                    - عندما تريد تغيير IP كل السويتشات<br>
+                    - عندما تضيف VLANs جديدة<br>
+                    - عندما تعدل إعدادات المنافذ<br>
+                    - عندما تغير كلمات السر<br>
+                    - لأتمتة تكوين الأجهزة
+                </div>
+            </div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn" onclick="goToPage(3)">
+                    <span>←</span> السابق
+                </button>
+                <button class="nav-btn next" onclick="goToPage(5)">
+                    التالي
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الصفحة 5: الأسئلة -->
+    <div class="page-container" id="page5">
+        <div class="page-header">
+            <h1 class="page-title">🧠 اختبر معلوماتك</h1>
+            <div class="page-number">5/5</div>
+        </div>
+        
+        <div class="page-content">
+            <div class="question-card" onclick="toggleAnswer(1)">
+                <div class="question-header">
+                    <div class="question-number">1</div>
+                    <div class="question-text">عايز تمنع موقع تيك توك في قسم المبيعات فقط، تستخدم إيه؟</div>
+                </div>
+                <div class="answer-options" id="answer1">
+                    <div class="option" onclick="selectOption(this, 'correct')">OpenFlow</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpFlex</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">NETCONF</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">API</div>
+                </div>
+            </div>
+            
+            <div class="question-card" onclick="toggleAnswer(2)">
+                <div class="question-header">
+                    <div class="question-number">2</div>
+                    <div class="question-text">عايز تعمل سياسة إن صوت المكالمات يبقى أهم حاجة في الشبكة كلها، تستخدم إيه؟</div>
+                </div>
+                <div class="answer-options" id="answer2">
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpenFlow</div>
+                    <div class="option" onclick="selectOption(this, 'correct')">OpFlex</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">NETCONF</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">API</div>
+                </div>
+            </div>
+            
+            <div class="question-card" onclick="toggleAnswer(3)">
+                <div class="question-header">
+                    <div class="question-number">3</div>
+                    <div class="question-text">عايز تغير كلمة سر كل الراوترات في الشركة مرة واحدة، تستخدم إيه؟</div>
+                </div>
+                <div class="answer-options" id="answer3">
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpenFlow</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpFlex</div>
+                    <div class="option" onclick="selectOption(this, 'correct')">NETCONF</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">API</div>
+                </div>
+            </div>
+            
+            <div class="question-card" onclick="toggleAnswer(4)">
+                <div class="question-header">
+                    <div class="question-number">4</div>
+                    <div class="question-text">عايز تكتب برنامج بايثون يتحكم في كل البروتوكولات السابقة، تستخدم إيه؟</div>
+                </div>
+                <div class="answer-options" id="answer4">
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpenFlow</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">OpFlex</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">NETCONF</div>
+                    <div class="option" onclick="selectOption(this, 'correct')">API</div>
+                </div>
+            </div>
+            
+            <div class="question-card" onclick="toggleAnswer(5)">
+                <div class="question-header">
+                    <div class="question-number">5</div>
+                    <div class="question-text">قسم المبيعات عايز يبقى النت عندهم أسرع من باقي الأقسام، تستخدم إيه؟</div>
+                </div>
+                <div class="answer-options" id="answer5">
+                    <div class="option" onclick="selectOption(this, 'correct')">OpenFlow (لزيادة السرعة مباشرة)</div>
+                    <div class="option" onclick="selectOption(this, 'correct')">OpFlex (لسياسة أولوية القسم)</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">NETCONF (غير مناسب)</div>
+                    <div class="option" onclick="selectOption(this, 'wrong')">API (وسيلة فقط)</div>
+                </div>
+            </div>
+            
+            <div class="result-box" id="resultBox" style="display: none;">
+                <h2>🎯 نتيجة الاختبار</h2>
+                <div class="score" id="score">0/5</div>
+                <p class="result-message" id="resultMessage"></p>
+                <button class="nav-btn next" onclick="restartTest()" style="margin: 10px;">
+                    🔄 حاول مرة أخرى
+                </button>
+                <button class="nav-btn" onclick="goToPage(1)" style="margin: 10px;">
+                    🏠 العودة للبداية
+                </button>
+            </div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn" onclick="goToPage(4)">
+                    <span>←</span> السابق
+                </button>
+                <button class="nav-btn next" onclick="submitTest()">
+                    🌟 احسب نتيجتي
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // بيانات تحميل النظام
+        const bootMessages = [
+            { text: "> جاري تهيئة النظام...", type: "loading", delay: 300 },
+            { text: "> تحميل وحدات التعلم...", type: "loading", delay: 400 },
+            { text: "> تهيئة بروتوكولات SBI...", type: "loading", delay: 350 },
+            { text: "> تحميل OpenFlow... [✓]", type: "success", delay: 500 },
+            { text: "> تحميل OpFlex... [✓]", type: "success", delay: 450 },
+            { text: "> تحميل NETCONF... [✓]", type: "success", delay: 400 },
+            { text: "> تحميل API... [✓]", type: "success", delay: 350 },
+            { text: "> جاهز للبدء...", type: "success", delay: 600 },
+            { text: "> انتظر الضغط على زر البدء...", type: "loading", delay: 800 }
+        ];
+
+        let currentMessage = 0;
+        let currentPage = 0;
+        let score = 0;
+
+        // محاكاة تشغيل النظام
+        function simulateBoot() {
+            const terminalWindow = document.getElementById('terminalWindow');
+            const progressBar = document.getElementById('progressBar');
+            const startButton = document.getElementById('startButton');
+
+            if (currentMessage < bootMessages.length) {
+                const message = bootMessages[currentMessage];
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `boot-line ${message.type}`;
+                messageDiv.textContent = message.text;
+                terminalWindow.appendChild(messageDiv);
+                
+                // التمرير لآخر رسالة
+                terminalWindow.scrollTop = terminalWindow.scrollHeight;
+                
+                // تحديث شريط التقدم
+                const progress = ((currentMessage + 1) / bootMessages.length) * 100;
+                progressBar.style.width = progress + '%';
+                
+                // إذا كانت الرسالة الأخيرة، تجهيز زر البدء
+                if (currentMessage === bootMessages.length - 1) {
+                    startButton.style.animation = 'pulse 1s infinite';
+                    startButton.style.transform = 'scale(1.05)';
+                }
+                
+                currentMessage++;
+                setTimeout(simulateBoot, message.delay);
+            }
+        }
+
+        // بدء التعلم
+        function startLearning() {
+            const blackScreen = document.getElementById('blackScreen');
+            blackScreen.classList.add('hidden');
+            
+            setTimeout(() => {
+                goToPage(1);
+            }, 500);
+        }
+
+        // الانتقال بين الصفحات
+        function goToPage(pageNumber) {
+            // إخفاء كل الصفحات
+            for (let i = 1; i <= 5; i++) {
+                const page = document.getElementById(`page${i}`);
+                if (page) page.classList.remove('active');
+            }
+            
+            // إظهار الصفحة المطلوبة
+            const targetPage = document.getElementById(`page${pageNumber}`);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                currentPage = pageNumber;
+                window.scrollTo(0, 0);
+            }
+        }
+
+        // إظهار/إخفاء الإجابات
+        function toggleAnswer(questionNumber) {
+            const answerElement = document.getElementById(`answer${questionNumber}`);
+            if (answerElement.style.display === 'none' || !answerElement.style.display) {
+                answerElement.style.display = 'block';
+            } else {
+                answerElement.style.display = 'none';
+            }
+        }
+
+        // اختيار إجابة
+        function selectOption(optionElement, type) {
+            // إزالة التحديد من كل الخيارات في هذه السؤال
+            const parent = optionElement.parentElement;
+            const options = parent.querySelectorAll('.option');
+            options.forEach(opt => {
+                opt.classList.remove('correct', 'wrong');
+            });
+            
+            // تطبيق النتيجة على الخيار المحدد
+            optionElement.classList.add(type);
+            
+            // منع النقر على خيارات أخرى في نفس السؤال
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+            
+            // تحديث النتيجة إذا كانت الإجابة صحيحة
+            if (type === 'correct') {
+                const questionNum = parent.id.replace('answer', '');
+                if (questionNum !== '5') { // السؤال الخامس له إجابتين صحيحتين
+                    score++;
+                } else {
+                    score += 0.5; // نصف درجة لكل إجابة صحيحة في السؤال الخامس
+                }
+            }
+        }
+
+        // تقديم الاختبار
+        function submitTest() {
+            const resultBox = document.getElementById('resultBox');
+            const scoreElement = document.getElementById('score');
+            const resultMessage = document.getElementById('resultMessage');
+            
+            // عرض نتيجة الاختبار
+            resultBox.style.display = 'block';
+            scoreElement.textContent = `${score.toFixed(1)}/5`;
+            
+            // عرض رسالة حسب النتيجة
+            if (score >= 4.5) {
+                resultMessage.textContent = "ممتاز! 👑 أنت محترف حقيقي في بروتوكولات SBI!";
+            } else if (score >= 3.5) {
+                resultMessage.textContent = "جيد جداً! 👍 فهمت المبادئ الأساسية جيداً";
+            } else if (score >= 2.5) {
+                resultMessage.textContent = "ليس سيئاً! 💪 تحتاج لمراجعة بسيطة";
+            } else {
+                resultMessage.textContent = "حاول مرة أخرى! 📚 راجع الدروس جيداً";
+            }
+            
+            // إخفاء أزرار التنقل
+            const navButtons = document.querySelector('.nav-buttons');
+            navButtons.style.display = 'none';
+            
+            // التمرير لنتيجة الاختبار
+            resultBox.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // إعادة الاختبار
+        function restartTest() {
+            // إعادة تعيين النتيجة
+            score = 0;
+            
+            // إعادة تعيين كل الخيارات
+            for (let i = 1; i <= 5; i++) {
+                const options = document.querySelectorAll(`#answer${i} .option`);
+                options.forEach(opt => {
+                    opt.classList.remove('correct', 'wrong');
+                    opt.style.pointerEvents = 'auto';
+                });
+            }
+            
+            // إخفاء نتيجة الاختبار
+            const resultBox = document.getElementById('resultBox');
+            resultBox.style.display = 'none';
+            
+            // إظهار أزرار التنقل
+            const navButtons = document.querySelector('.nav-buttons');
+            navButtons.style.display = 'flex';
+            
+            // التمرير لأعلى الصفحة
+            window.scrollTo(0, 0);
+        }
+
+        // بدء محاكاة التشغيل عند تحميل الصفحة
+        window.onload = function() {
+            setTimeout(simulateBoot, 1000);
+        };
+    </script>
+</body>
+</html>
